@@ -173,11 +173,11 @@ func fetchNews(ctx context.Context, day time.Time) {
 }
 
 func collectNews(ctx context.Context, run *FetchRun, day time.Time) (int, error) {
-	techs, excludes, err := loadTopics()
+	techs, excludes, categories, err := loadTopics()
 	if err != nil {
 		return 0, err
 	}
-	run.Prompt = buildNewsPrompt(day, techs, excludes)
+	run.Prompt = buildNewsPrompt(day, techs, excludes, categories)
 	text, err := askMistral(ctx, run.Model, run.Prompt)
 	if err != nil {
 		return 0, err
@@ -193,19 +193,22 @@ func collectNews(ctx context.Context, run *FetchRun, day time.Time) (int, error)
 }
 
 // loadTopics : libellés de la page Configuration, par type
-func loadTopics() (techs, excludes []string, err error) {
+func loadTopics() (techs, excludes, categories []string, err error) {
 	topics, err := database.Select[Topic]()
 	if err != nil {
-		return nil, nil, fmt.Errorf("lecture de la configuration : %w", err)
+		return nil, nil, nil, fmt.Errorf("lecture de la configuration : %w", err)
 	}
 	for _, t := range topics {
-		if t.Kind == kindTech {
+		switch t.Kind {
+		case kindTech:
 			techs = append(techs, t.Label)
-		} else {
+		case kindCategory:
+			categories = append(categories, t.Label)
+		default:
 			excludes = append(excludes, t.Label)
 		}
 	}
-	return techs, excludes, nil
+	return techs, excludes, categories, nil
 }
 
 // conversationRequest : corps de POST /v1/conversations (modèle seul, sans agent pré-créé)

@@ -15,11 +15,11 @@ import (
 // maxCategoryLen, maxCategoriesPerNews : bornes des catégories inventées par l'IA
 const (
 	maxCategoryLen       = 30
-	maxCategoriesPerNews = 3
+	maxCategoriesPerNews = 1
 )
 
 // sectionKeys : rubriques, dans l'ordre d'affichage ; clés du JSON attendu et valeurs de News.Section
-var sectionKeys = []string{"generales", "tech", "alternatives"}
+var sectionKeys = []string{"generales", "tech"}
 
 // sectionRank : position de la rubrique dans sectionKeys (inconnue : à la fin)
 func sectionRank(key string) int {
@@ -30,20 +30,20 @@ func sectionRank(key string) int {
 }
 
 // newsPrompt : texte du prompt, réglage global modifiable dans /admin > Paramètres (champ sur une ligne : un paragraphe).
-// Variables : {date} (obligatoire), {technologies}, {exclusions} (page Configuration). Le format JSON de la réponse
-// (responseFormat) est toujours ajouté par le code : il conditionne la lecture des news.
+// Variables : {date} (obligatoire), {technologies}, {exclusions}, {categories} (page Configuration). Le format JSON de la
+// réponse (responseFormat) est toujours ajouté par le code : il conditionne la lecture des news.
 var newsPrompt = settings.String("NEWS_PROMPT", settings.Options{Group: "news",
-	Description: "Prompt envoyé chaque nuit à l'IA. Variables : {date}, {technologies}, {exclusions} ; format JSON de la réponse ajouté automatiquement",
+	Description: "Prompt envoyé chaque nuit à l'IA. Variables : {date}, {technologies}, {exclusions}, {categories} ; format JSON de la réponse ajouté automatiquement",
 	MaxLength:   8000, Validate: validatePrompt, Default: "Tu es un journaliste chargé d'une revue de presse quotidienne pour un développeur logiciel senior. " +
 		"Utilise la recherche web pour trouver l'actualité du {date} (la veille). " +
 		"Rubriques : « generales » : jusqu'à 10 news générales importantes (monde, France, économie, science...) ; " +
-		"« tech » : jusqu'à 10 news informatique et technologie (sorties, sécurité, IA, développement, matériel, industrie...) ; " +
-		"« alternatives » : jusqu'à 10 alternatives récentes (nouveaux outils, forks, projets annoncés ou qui font parler d'eux) " +
-		"aux technologies suivantes : {technologies}, la description précise à quelle technologie c'est une alternative et ce qu'elle apporte. " +
+		"« tech » : jusqu'à 10 news informatique et technologie (sorties, sécurité, IA, développement, matériel, industrie...) " +
+		"en incluant des nouveautés ou découvertes liées aux technologies ou centres d'intérêt suivants : {technologies} " +
+		"(nouveaux outils, bibliothèques, standards/RFC, versions majeures, ou alternatives pertinentes pouvant intéresser ce profil — par exemple création de HTTP QUERY, ou Dockge en alternative à Portainer). " +
 		"Exclure de toutes les rubriques : {exclusions}. " +
 		"Règles : uniquement des faits trouvés par la recherche web, jamais inventés ; chaque news porte le lien exact de l'article source ; " +
-		"titre et description en français, description de 1 à 3 phrases ; 1 à 3 catégories par news, un mot ou une courte expression " +
-		"(30 caractères maximum) sans virgule, en réutilisant les mêmes libellés quand le sujet est identique."})
+		"titre et description en français, description de 1 à 3 phrases ; exactement 1 catégorie par news (30 caractères maximum, sans virgule), " +
+		"choisie en priorité dans cette liste non exhaustive : {categories} (propose un autre libellé court uniquement si aucune catégorie de la liste ne convient)."})
 
 // validatePrompt : {date} requis (sans lui, l'IA ne sait pas de quel jour donner les news)
 func validatePrompt(v string) error {
@@ -55,19 +55,28 @@ func validatePrompt(v string) error {
 
 // responseFormat : ajouté à tout prompt, quel qu'en soit le texte (lu par parseNews)
 const responseFormat = "\n\nRéponds UNIQUEMENT avec un objet JSON, sans aucun autre texte ni balise Markdown, au format :\n" +
-	`{"generales": [{"title": "...", "description": "...", "link": "https://...", "source": "Nom du média", "categories": ["..."]}], "tech": [...], "alternatives": [...]}` + "\n"
+	`{"generales": [{"title": "...", "description": "...", "link": "https://...", "source": "Nom du média", "categories": ["..."]}], "tech": [...]}` + "\n"
 
 // buildNewsPrompt : réglage NEWS_PROMPT aux variables remplacées, puis format de réponse
-func buildNewsPrompt(day time.Time, techs []string, excludes []string) string {
-	technologies, exclusions := "aucune (laisse cette rubrique vide)", "aucun sujet"
+func buildNewsPrompt(day time.Time, techs []string, excludes []string, categories []string) string {
+	technologies := "aucun sujet particulier"
+	exclusions := "aucun sujet"
+	cats := "aucune liste imposée (choisis un libellé court)"
 	if len(techs) > 0 {
 		technologies = strings.Join(techs, ", ")
 	}
 	if len(excludes) > 0 {
 		exclusions = strings.Join(excludes, ", ")
 	}
-	text := strings.NewReplacer("{date}", day.Format("02/01/2006"), "{technologies}", technologies, "{exclusions}", exclusions).
-		Replace(newsPrompt.Get())
+	if len(categories) > 0 {
+		cats = strings.Join(categories, ", ")
+	}
+	text := strings.NewReplacer(
+		"{date}", day.Format("02/01/2006"),
+		"{technologies}", technologies,
+		"{exclusions}", exclusions,
+		"{categories}", cats,
+	).Replace(newsPrompt.Get())
 	return text + responseFormat
 }
 

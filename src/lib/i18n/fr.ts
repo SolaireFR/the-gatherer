@@ -6,15 +6,14 @@ export default {
 	news: {
 		title: 'News',
 		description: "Les news de la veille, récupérées chaque nuit à minuit par l'IA : générales, tech et alternatives aux technologies utilisées.",
-		sections: { generales: 'Générales', tech: 'Tech', alternatives: 'Alternatives' },
-		section: 'Rubrique',
-		allSections: 'Toutes les rubriques',
-		category: 'Catégorie',
-		allCategories: 'Toutes les catégories',
+		sections: { generales: 'Générales', tech: 'Tech' },
 		count: (p) => `${p.count} news`,
 		empty: 'Aucune news pour cette sélection.',
 		noDays: 'Aucune news pour l’instant : la première récupération a lieu à minuit, ou se lance depuis le',
-		loadFailed: 'Chargement des news impossible : {error}'
+		loadFailed: 'Chargement des news impossible : {error}',
+		markSeenFailed: 'Enregistrement des news vues impossible : {error}',
+		showDescription: 'Afficher la description',
+		hideDescription: 'Masquer la description'
 	},
 	favorites: {
 		title: 'Favoris',
@@ -27,13 +26,30 @@ export default {
 	},
 	topics: {
 		title: 'Configuration',
-		description: "Technologies utilisées et sujets bloqués, envoyés à l'IA à chaque récupération.",
-		intro: "Envoyés à l'IA à chaque récupération (chaque nuit à minuit). Les catégories, elles, sont choisies librement par l'IA. Le texte du prompt se modifie dans Administration > Paramètres (NEWS_PROMPT).",
+		description: "Technologies et centres d'intérêt, catégories suggérées et sujets bloqués, envoyés à l'IA à chaque récupération.",
+		intro: "Envoyés à l'IA à chaque récupération (chaque nuit à minuit). Le texte du prompt se modifie dans Administration > Paramètres (NEWS_PROMPT).",
 		tech: {
-			title: 'Technologies utilisées',
-			hint: "L'IA cherche leurs alternatives récentes. Aucune = pas de rubrique Alternatives.",
-			placeholder: 'Ex : Go, Docker, PostgreSQL…',
-			empty: 'Aucune technologie.'
+			title: "Technologies & centres d'intérêt",
+			hint: "Sujets et technologies à privilégier dans la rubrique Tech (nouveautés, outils, standards, alternatives).",
+			placeholder: 'Ex : Go, Docker, HTTP QUERY, PostgreSQL…',
+			empty: "Aucun sujet suivi."
+		},
+		category: {
+			title: 'Catégories suggérées',
+			hint: "Liste non exhaustive : l'IA choisit 1 catégorie par news en priorité dans cette liste. Cliquez sur une catégorie pour modifier son icône et sa couleur.",
+			placeholder: 'Ex : IA, Sécurité, Développement…',
+			empty: 'Aucune catégorie : choix libre.'
+		},
+		style: {
+			toggle: 'Choisir icône et couleur',
+			editTitle: 'Style de « {label} »',
+			icon: 'Icône',
+			customIcon: 'Icône ou emoji personnalisé',
+			color: 'Couleur',
+			customColor: 'Couleur personnalisée',
+			save: 'Enregistrer',
+			updated: 'Style de « {label} » mis à jour.',
+			usedBy: 'Déjà utilisé par « {label} »'
 		},
 		exclude: {
 			title: 'Sujets bloqués',
@@ -74,7 +90,16 @@ export default {
 		setting: {
 			MISTRAL_MODEL: 'Modèle Mistral interrogé pour les news',
 			MISTRAL_TEMPERATURE: 'Température du modèle, de 0 (factuel) à 1.5',
-			NEWS_PROMPT: "Prompt envoyé chaque nuit à l'IA. Variables : {date} (obligatoire), {technologies}, {exclusions} (page Configuration). Le format JSON de la réponse est ajouté automatiquement."
+			NEWS_PROMPT: "Prompt envoyé chaque nuit à l'IA. Variables : {date} (obligatoire), {technologies}, {exclusions}, {categories} (page Configuration). Le format JSON de la réponse est ajouté automatiquement."
+		}
+	},
+	privacy: {
+		sections: {
+			news_views: {
+				title: 'News consultées',
+				text: 'Identifiants des news que vous avez affichées et date de première consultation. Finalité : distinguer les news et les jours non lus. Base légale : exécution du contrat.',
+				retention: 'conservées tant que le compte existe, supprimées avec votre compte.'
+			}
 		}
 	},
 	errors: {
@@ -83,6 +108,10 @@ export default {
 			notFound: 'News introuvable',
 			topicKindInvalid: 'Liste inconnue',
 			topicLabelInvalid: 'Libellé requis ({max} caractères maximum)',
+			topicIconInvalid: 'Icône trop longue ({max} caractères maximum)',
+			topicColorInvalid: 'Couleur attendue au format hexadécimal (#rrggbb)',
+			topicIconUsed: 'Cette icône est déjà utilisée par « {label} »',
+			topicColorUsed: 'Cette couleur est déjà utilisée par « {label} »',
 			topicExists: '« {label} » est déjà dans la liste',
 			topicNotFound: 'Entrée introuvable',
 			fetchRunning: 'Une récupération est déjà en cours'

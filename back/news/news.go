@@ -59,6 +59,7 @@ func RegisterNewsEndpoints() {
 	server.GET("/news/days", ListNewsDays, memberOnly)
 	server.GET("/news/favorites", ListFavoriteNews, memberOnly)
 	server.GET("/news", ListNews, memberOnly)
+	server.POST("/news/seen", MarkNewsSeen, memberOnly)
 	server.POST("/news/{id}/favorite", ToggleFavorite, memberOnly)
 }
 
@@ -66,10 +67,32 @@ func init() {
 	entity.Register("News", entity.InitFuncForEntity(RegisterNewsEndpoints, database.EnsureTable[News]))
 }
 
-type ListNewsDaysParams struct{}
+type NewsDay struct {
+	Day       string `json:"day"`
+	HasUnseen bool   `json:"has_unseen"`
+}
+
+type DayNews struct {
+	Items     []News `json:"items"`
+	UnseenIDs []int  `json:"unseen_ids"`
+}
+
+type MarkNewsSeenDto struct {
+	NewsIDs []int `json:"news_ids"`
+}
+
+type ListNewsDaysParams struct {
+	User server.User
+}
 
 type ListNewsParams struct {
-	Day server.Query
+	Day  server.Query
+	User server.User
+}
+
+type MarkNewsSeenParams struct {
+	Dto  server.Body[MarkNewsSeenDto]
+	User server.User
 }
 
 type ListFavoriteNewsParams struct{}
@@ -78,34 +101,99 @@ type ToggleFavoriteParams struct {
 	ID server.IntPath
 }
 
-// ListNewsDays : jours qui ont des news, du plus récent au plus ancien (navigation jour par jour du front)
-func ListNewsDays(_ ListNewsDaysParams) ([]string, error) {
+func userSubjectFromParam(userParam server.User) (string, error) {
+	user, ok := userParam.Value.(*auth.UserInfo)
+	if !ok || user == nil || user.Subject == "" {
+		return "", httperror.HTTPException{Status: http.StatusUnauthorized, Code: "auth.required", Message: "Authentication required"}
+	}
+	return user.Subject, nil
+}
+
+func listNewsDaysForUser(userSubject string) ([]NewsDay, error) {
 	all, err := database.Select[News]()
 	if err != nil {
 		return nil, fmt.Errorf("lecture des news : %w", err)
 	}
-	days := []string{}
+	seenSet, err := loadSeenNewsIDSet(userSubject)
+	if err != nil {
+		return nil, err
+	}
+	dayHasUnseen := make(map[string]bool)
 	for _, n := range all {
-		if !slices.Contains(days, n.Day) {
-			days = append(days, n.Day)
+		if _, exists := dayHasUnseen[n.Day]; !exists {
+			dayHasUnseen[n.Day] = false
+		}
+		if !seenSet[n.ID] {
+			dayHasUnseen[n.Day] = true
 		}
 	}
-	slices.Sort(days)
-	slices.Reverse(days)
+	days := make([]NewsDay, 0, len(dayHasUnseen))
+	for day, hasUnseen := range dayHasUnseen {
+		days = append(days, NewsDay{Day: day, HasUnseen: hasUnseen})
+	}
+	slices.SortFunc(days, func(a, b NewsDay) int { return cmp.Compare(b.Day, a.Day) })
 	return days, nil
 }
 
+// ListNewsDays : jours qui ont des news, du plus récent au plus ancien (navigation jour par jour du front)
+func ListNewsDays(p ListNewsDaysParams) ([]NewsDay, error) {
+	userSubject, err := userSubjectFromParam(p.User)
+	if err != nil {
+		return nil, err
+	}
+	return listNewsDaysForUser(userSubject)
+}
+
+func normalizeSection(section string) string {
+	if section == "tech" {
+		return "tech"
+	}
+	return "generales"
+}
+
 // ListNews : news d'un jour, rangées par rubrique (ordre de newsSections) puis dans l'ordre donné par l'IA
-func ListNews(p ListNewsParams) ([]News, error) {
+func ListNews(p ListNewsParams) (DayNews, error) {
 	if _, err := time.Parse(isoDay, p.Day.Value); err != nil {
-		return nil, httperror.HTTPException{Status: http.StatusBadRequest, Code: "news.dayInvalid", Message: "Day expected as YYYY-MM-DD"}
+		return DayNews{}, httperror.HTTPException{Status: http.StatusBadRequest, Code: "news.dayInvalid", Message: "Day expected as YYYY-MM-DD"}
+	}
+	userSubject, err := userSubjectFromParam(p.User)
+	if err != nil {
+		return DayNews{}, err
 	}
 	items, err := database.Select[News](map[string]any{"day": p.Day.Value})
 	if err != nil {
-		return nil, fmt.Errorf("lecture des news du %s : %w", p.Day.Value, err)
+		return DayNews{}, fmt.Errorf("lecture des news du %s : %w", p.Day.Value, err)
+	}
+	for i := range items {
+		items[i].Section = normalizeSection(items[i].Section)
 	}
 	slices.SortStableFunc(items, func(a, b News) int { return cmp.Compare(sectionRank(a.Section), sectionRank(b.Section)) })
-	return items, nil
+	seenSet, err := loadSeenNewsIDSet(userSubject)
+	if err != nil {
+		return DayNews{}, err
+	}
+	unseenIDs := make([]int, 0)
+	for _, item := range items {
+		if !seenSet[item.ID] {
+			unseenIDs = append(unseenIDs, item.ID)
+		}
+	}
+	if items == nil {
+		items = []News{}
+	}
+	return DayNews{Items: items, UnseenIDs: unseenIDs}, nil
+}
+
+// MarkNewsSeen : RECORDS DISPLAYED NEWS AS SEEN FOR THE CURRENT USER AND RETURNS UPDATED DAYS
+func MarkNewsSeen(p MarkNewsSeenParams) ([]NewsDay, error) {
+	userSubject, err := userSubjectFromParam(p.User)
+	if err != nil {
+		return nil, err
+	}
+	if err := markNewsSeenForUser(userSubject, p.Dto.Value.NewsIDs); err != nil {
+		return nil, err
+	}
+	return listNewsDaysForUser(userSubject)
 }
 
 // ListFavoriteNews : toutes les news en favori, les plus récentes d'abord

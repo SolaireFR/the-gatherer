@@ -8,15 +8,14 @@ const en = {
 	news: {
 		title: 'News',
 		description: "Yesterday's news, gathered every night at midnight by the AI: general, tech, and alternatives to the technologies you use.",
-		sections: { generales: 'General', tech: 'Tech', alternatives: 'Alternatives' },
-		section: 'Section',
-		allSections: 'All sections',
-		category: 'Category',
-		allCategories: 'All categories',
+		sections: { generales: 'General', tech: 'Tech' },
 		count: (p) => `${p.count} news`,
 		empty: 'No news for this selection.',
 		noDays: 'No news yet: the first fetch happens at midnight, or can be started from the',
-		loadFailed: 'Could not load the news: {error}'
+		loadFailed: 'Could not load the news: {error}',
+		markSeenFailed: 'Could not save viewed news: {error}',
+		showDescription: 'Show description',
+		hideDescription: 'Hide description'
 	},
 	favorites: {
 		title: 'Favorites',
@@ -29,13 +28,30 @@ const en = {
 	},
 	topics: {
 		title: 'Configuration',
-		description: 'Technologies you use and blocked topics, sent to the AI on every fetch.',
-		intro: 'Sent to the AI on every fetch (every night at midnight). Categories are chosen freely by the AI. The prompt text can be edited in Administration > Settings (NEWS_PROMPT).',
+		description: 'Technologies and interests, suggested categories, and blocked topics, sent to the AI on every fetch.',
+		intro: 'Sent to the AI on every fetch (every night at midnight). The prompt text can be edited in Administration > Settings (NEWS_PROMPT).',
 		tech: {
-			title: 'Technologies used',
-			hint: 'The AI looks for recent alternatives to them. None = no Alternatives section.',
-			placeholder: 'E.g. Go, Docker, PostgreSQL…',
-			empty: 'No technology.'
+			title: 'Technologies & interests',
+			hint: 'Topics and technologies to prioritize in the Tech section (releases, new tools, standards, alternatives).',
+			placeholder: 'E.g. Go, Docker, HTTP QUERY, PostgreSQL…',
+			empty: 'No followed topic.'
+		},
+		category: {
+			title: 'Suggested categories',
+			hint: 'Non-exhaustive list: the AI picks 1 category per news item, preferring this list. Click a category to customize its icon and color.',
+			placeholder: 'E.g. AI, Security, Development…',
+			empty: 'No category: free choice.'
+		},
+		style: {
+			toggle: 'Choose icon and color',
+			editTitle: 'Style for "{label}"',
+			icon: 'Icon',
+			customIcon: 'Custom icon or emoji',
+			color: 'Color',
+			customColor: 'Custom color',
+			save: 'Save',
+			updated: 'Style for "{label}" updated.',
+			usedBy: 'Already used by "{label}"'
 		},
 		exclude: {
 			title: 'Blocked topics',
@@ -76,7 +92,16 @@ const en = {
 		setting: {
 			MISTRAL_MODEL: 'Mistral model asked for the news',
 			MISTRAL_TEMPERATURE: 'Model temperature, from 0 (factual) to 1.5',
-			NEWS_PROMPT: 'Prompt sent to the AI every night. Variables: {date} (required), {technologies}, {exclusions} (Configuration page). The JSON format of the answer is added automatically.'
+			NEWS_PROMPT: 'Prompt sent to the AI every night. Variables: {date} (required), {technologies}, {exclusions}, {categories} (Configuration page). The JSON format of the answer is added automatically.'
+		}
+	},
+	privacy: {
+		sections: {
+			news_views: {
+				title: 'Viewed news',
+				text: 'Identifiers of news items you have displayed and when they were viewed. Purpose: distinguish unseen news and days with unread news. Legal basis: performance of the contract.',
+				retention: 'kept as long as your account exists, deleted with your account.'
+			}
 		}
 	},
 	errors: {
@@ -85,6 +110,10 @@ const en = {
 			notFound: 'News not found',
 			topicKindInvalid: 'Unknown list',
 			topicLabelInvalid: 'Label required ({max} characters maximum)',
+			topicIconInvalid: 'Icon too long ({max} characters maximum)',
+			topicColorInvalid: 'Color expected as hex (#rrggbb)',
+			topicIconUsed: 'This icon is already used by "{label}"',
+			topicColorUsed: 'This color is already used by "{label}"',
 			topicExists: '« {label} » is already in the list',
 			topicNotFound: 'Entry not found',
 			fetchRunning: 'A fetch is already running'

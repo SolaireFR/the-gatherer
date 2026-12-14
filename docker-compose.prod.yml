@@ -1,6 +1,6 @@
 services:
   app:
-    image: ghcr.io/solairefr/the-gatherer:1.0.0
+    image: ghcr.io/solairefr/the-gatherer:1.1.0
     container_name: the-gatherer-app
     volumes:
       # Image gosvelte (scratch) lancée en utilisateur 65532 : dossier à lui donner (chown -R 65532:65532)

@@ -54,13 +54,14 @@ func TestParseConversationNews(t *testing.T) {
 func TestBuildNewsPrompt(t *testing.T) {
 	day := time.Date(2026, 11, 9, 0, 0, 0, 0, time.UTC)
 	p := buildNewsPrompt(day, nil, nil, nil)
-	if !strings.Contains(p, "l'actualité du 09/11/2026") || !strings.Contains(p, "suivants : aucun sujet particulier") ||
-		!strings.Contains(p, "rubriques : aucun sujet.") || !strings.Contains(p, "liste non exhaustive : aucune liste imposée") ||
+	if !strings.Contains(p, "l'actualité du 09/11/2026") || !strings.Contains(p, "jusqu'à 5 news générales") ||
+		!strings.Contains(p, "jusqu'à 10 news informatique") || !strings.Contains(p, "suivants : aucun sujet particulier") ||
+		!strings.Contains(p, "rubriques : aucun sujet.") || !strings.Contains(p, "dès qu'il correspond : aucune liste imposée") ||
 		!strings.HasSuffix(p, responseFormat) {
 		t.Fatalf("prompt par défaut sans configuration inattendu :\n%s", p)
 	}
 	if p := buildNewsPrompt(day, []string{"Go", "Docker"}, []string{"crypto"}, []string{"IA", "Web"}); !strings.Contains(p, "suivants : Go, Docker") ||
-		!strings.Contains(p, "rubriques : crypto.") || !strings.Contains(p, "liste non exhaustive : IA, Web") {
+		!strings.Contains(p, "rubriques : crypto.") || !strings.Contains(p, "dès qu'il correspond : IA, Web") {
 		t.Fatalf("prompt par défaut avec configuration inattendu :\n%s", p)
 	}
 

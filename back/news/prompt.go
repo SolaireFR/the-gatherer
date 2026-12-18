@@ -36,14 +36,15 @@ var newsPrompt = settings.String("NEWS_PROMPT", settings.Options{Group: "news",
 	Description: "Prompt envoyé chaque nuit à l'IA. Variables : {date}, {technologies}, {exclusions}, {categories} ; format JSON de la réponse ajouté automatiquement",
 	MaxLength:   8000, Validate: validatePrompt, Default: "Tu es un journaliste chargé d'une revue de presse quotidienne pour un développeur logiciel senior. " +
 		"Utilise la recherche web pour trouver l'actualité du {date} (la veille). " +
-		"Rubriques : « generales » : jusqu'à 10 news générales importantes (monde, France, économie, science...) ; " +
-		"« tech » : jusqu'à 10 news informatique et technologie (sorties, sécurité, IA, développement, matériel, industrie...) " +
+		"Rubriques : « generales » : jusqu'à 5 news générales importantes (monde, France, économie, science...) ; " +
+		"« tech » : jusqu'à 10 news informatique et technologie, majoritairement orientées développeurs " +
+		"(langages, frameworks, bibliothèques, nouveaux outils, standards/RFC, architecture, sécurité, IA pour le dev, DevOps, projets open source remarqués sur GitHub, Hacker News ou blogs techniques), " +
 		"en incluant des nouveautés ou découvertes liées aux technologies ou centres d'intérêt suivants : {technologies} " +
-		"(nouveaux outils, bibliothèques, standards/RFC, versions majeures, ou alternatives pertinentes pouvant intéresser ce profil — par exemple création de HTTP QUERY, ou Dockge en alternative à Portainer). " +
+		"(par exemple création de HTTP QUERY, ou Dockge en alternative à Portainer). " +
 		"Exclure de toutes les rubriques : {exclusions}. " +
 		"Règles : uniquement des faits trouvés par la recherche web, jamais inventés ; chaque news porte le lien exact de l'article source ; " +
 		"titre et description en français, description de 1 à 3 phrases ; exactement 1 catégorie par news (30 caractères maximum, sans virgule), " +
-		"choisie en priorité dans cette liste non exhaustive : {categories} (propose un autre libellé court uniquement si aucune catégorie de la liste ne convient)."})
+		"en réutilisant exactement l'un des libellés de cette liste dès qu'il correspond : {categories} (n'invente un autre libellé court que si aucun de la liste ne convient)."})
 
 // validatePrompt : {date} requis (sans lui, l'IA ne sait pas de quel jour donner les news)
 func validatePrompt(v string) error {
